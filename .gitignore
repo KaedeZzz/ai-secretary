@@ -1,0 +1,26 @@
+# Secrets & local environment
+.env
+!.env.example
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Personal agent rules, memory & feedback history (use *.example.* templates in Git)
+AGENTS.md
+data/memory/*.md
+!data/memory/*.example.md
+
+# Personal per-agent configs & prompts (use *.example.* templates in Git)
+agents/*/*config.yaml
+agents/*/*prompt.md
+!agents/*/*.example.yaml
+!agents/*/*.example.md
+
+# Raw fetched data, briefings, bank statements & runtime state
+data/raw/*
+!data/raw/.gitkeep
+data/state/*.json
+!data/state/.gitkeep

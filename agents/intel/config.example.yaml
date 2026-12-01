@@ -1,0 +1,58 @@
+agent:
+  name: intel
+  display_name: "{{INTEL_NAME}}"
+  schedule_description: "每天 12:00、20:00 (Asia/Shanghai)"
+  lookback_hours: 24
+  max_items_per_source: 15
+  max_total_candidates: 60
+  retention_days: 30
+
+notify:
+  channel: gmail
+  subject_prefix: "[{{INTEL_NAME}} 情报简报]"
+
+memory_file: "data/memory/preferences.md"
+briefing_output_file: "data/raw/intel/latest_briefing.md"
+articles_output_file: "data/raw/intel/articles_excerpt.json"
+
+filters:
+  exclude_keywords:
+    - sponsored
+    - advertisement
+    - promo
+    - giveaway
+    - webinar
+    - 软文
+    - 广告
+    - 促销
+    - 优惠券
+
+# 示例 RSS 源：可按你的兴趣自由增删分类与订阅源
+sources:
+  - name: OpenAI News
+    category: 科技 / AI
+    url: https://openai.com/news/rss.xml
+
+  - name: Google DeepMind Blog
+    category: 科技 / AI
+    url: https://deepmind.google/blog/rss.xml
+
+  - name: Hugging Face Blog
+    category: 科技 / AI
+    url: https://huggingface.co/blog/feed.xml
+
+  - name: Hacker News Frontpage
+    category: 科技与互联网
+    url: https://news.ycombinator.com/rss
+
+  - name: The Verge
+    category: 科技与互联网
+    url: https://www.theverge.com/rss/index.xml
+
+  - name: BBC News World
+    category: 国际新闻
+    url: https://feeds.bbci.co.uk/news/world/rss.xml
+
+  - name: The Guardian World
+    category: 国际新闻
+    url: https://www.theguardian.com/world/rss
