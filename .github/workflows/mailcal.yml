@@ -1,12 +1,22 @@
-name: Mail & Calendar Agent Smoke Check
+name: Daily Mail & Calendar Briefing
 
-# Live Gmail / Google Calendar OAuth plugins run locally.
-# Scheduled daily briefings run locally at 12:00 UTC+8.
 on:
+  schedule:
+    # 04:00 UTC = 12:00 UTC+8 (Asia/Shanghai)
+    - cron: '0 4 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in dry-run mode (no archive/event/draft/email mutations)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
-  smoke-test:
+  run-mailcal:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,5 +31,32 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run mailcal agent dry-run smoke test
-        run: python agents/mailcal/main.py --dry-run
+      - name: Run mailcal cloud agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GMAIL_TO: ${{ secrets.GMAIL_TO }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python agents/mailcal/main.py --cloud --dry-run
+          else
+            python agents/mailcal/main.py --cloud
+          fi
+
+      - name: Commit updated triage state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if [ -f data/state/mailcal.json ]; then
+            git add -f data/state/mailcal.json
+            if ! git diff --cached --quiet; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -m "chore(mailcal): update triage state [skip ci]"
+              git push
+            fi
+          fi

@@ -587,6 +587,11 @@ def main() -> int:
     if not prompt_file.exists():
         prompt_file = AGENT_DIR / "prompt.example.md"
     system_prompt = prompt_file.read_text(encoding="utf-8").strip()
+    memory_file = REPO_ROOT / str(config.get("memory_file", "data/memory/preferences.md"))
+    if memory_file.exists():
+        memory_text = memory_file.read_text(encoding="utf-8").strip()
+        if memory_text:
+            system_prompt = f"{system_prompt}\n\n---\n\n{memory_text}"
 
     if not candidates:
         print("[INFO] No new candidates found in lookback window. Skipping LLM and notification.")

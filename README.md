@@ -140,11 +140,13 @@ python agents/mailcal/main.py --dry-run
 
 ---
 
-## GitHub Actions 自动调度（可选）
+## GitHub Actions 云端自动调度（免开机、免代理）
 
-仓库在 `.github/workflows/` 下附带了定时任务与冒烟测试模板：
-- `intel.yml`：默认每天北京时间 `12:00` 与 `20:00` 运行情报采集与推送。如需启用，请在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中配置 `GEMINI_API_KEY`、`GMAIL_USER`、`GMAIL_APP_PASSWORD`（以及可选的 `GMAIL_TO`、`GEMINI_MODEL`）。
-- `finance.yml` / `mailcal.yml`：因为涉及本地银行流水与本地 OAuth 插件，默认仅保留手动触发的 `--dry-run` 冒烟测试，真实运行建议留在本地定时执行。
+仓库在 `.github/workflows/` 下附带了定时任务配置，推荐另建一个 **Private（私有）仓库** 存放你的真实 `config.yaml` / `prompt.md` / `preferences.md`，并把密钥配置到私有仓库的 **Settings → Secrets and variables → Actions** 中：
+
+- `intel.yml`（情报 + 晚间观赛）：每天北京时间 `12:00`、`20:00`（新闻）与 `18:00`（观赛指南）自动运行。需配置 Secrets：`GEMINI_API_KEY`、`GMAIL_USER`、`GMAIL_APP_PASSWORD`（可选 `GMAIL_TO`、Variables `GEMINI_MODEL`）。
+- `mailcal.yml`（日程与邮箱云端版）：每天北京时间 `12:00` 通过 Google OAuth2 REST API 自动巡检日历、静默入历、为重要邮件拟草稿并归档明显噪音（代码层严格禁发信、禁删信、禁删日程）。额外需配置 Secrets：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`GOOGLE_REFRESH_TOKEN`（本地运行一次 `python agents/mailcal/main.py --auth-google` 即可获取 Refresh Token）。
+- `finance.yml`：因为涉及本地银行流水，默认仅保留手动触发的 `--dry-run` 冒烟测试，真实账单分析建议留在本地运行。
 
 ---
 
