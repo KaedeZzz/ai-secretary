@@ -234,7 +234,7 @@ def fetch_football(
         if league_ok:
             ok_count += 1
 
-    for team_cfg in football_cfg.get("preview_teams", []):
+    for team_cfg in cfg.get("preview_teams", []):
         league_slug = str(team_cfg.get("league", "")).strip()
         team_id = str(team_cfg.get("team_id", "")).strip()
         team_tag = str(team_cfg.get("tag", "焦点队预告")).strip()
