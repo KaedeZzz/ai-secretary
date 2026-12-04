@@ -1,0 +1,37 @@
+agent:
+  name: research
+  display_name: "{{RESEARCH_NAME}}"
+  schedule_description: "每天 22:00 (Asia/Shanghai)"
+  lookback_hours: 24
+  retention_days: 90
+
+notify:
+  channel: gmail
+  subject_prefix: "[{{RESEARCH_NAME}} Research Log]"
+
+memory_file: "data/memory/preferences.md"
+log_output_dir: "data/logs/research"
+briefing_output_file: "data/raw/research/latest_briefing.md"
+
+local_git:
+  enabled: true
+  # 本地扫描根目录（云端 GitHub Actions 中不存在的路径会自动跳过）
+  scan_roots: []
+  max_depth: 2
+  explicit_repos: []
+  exclude_repos: []
+  include_uncommitted: true
+  max_commits_per_repo: 15
+  max_diff_chars_per_commit: 1200
+
+github:
+  enabled: true
+  # 从环境变量读取（严禁硬编码密钥）；GITHUB_TOKEN 支持读取私有仓库
+  token_env: "GITHUB_TOKEN"
+  username_env: "GITHUB_USERNAME"
+  # 留空时自动拉取账号下最近有推送更新的仓库；也可通过环境变量 RESEARCH_GITHUB_REPOS 指定
+  repos: []
+  exclude_repos: []
+  include_issues_prs: true
+  max_repos: 15
+  max_commits_per_repo: 15

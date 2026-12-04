@@ -22,5 +22,7 @@ agents/*/*prompt.md
 # Raw fetched data, briefings, bank statements & runtime state
 data/raw/*
 !data/raw/.gitkeep
+data/logs/*
+!data/logs/.gitkeep
 data/state/*.json
 !data/state/.gitkeep
