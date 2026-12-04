@@ -1,9 +1,10 @@
-name: Daily Mail & Calendar Briefing
+name: Bernard BOT Daily Mail & Calendar Briefing
 
 on:
   schedule:
-    # 04:00 UTC = 12:00 UTC+8 (Asia/Shanghai)
-    - cron: '0 4 * * *'
+    # 00:30 UTC = 08:30 UTC+8 (晨间简报), 13:00 UTC = 21:00 UTC+8 (晚间次日预告)
+    - cron: '30 0 * * *'
+    - cron: '0 13 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -31,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run mailcal cloud agent
+      - name: Run Bernard BOT cloud agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
@@ -41,6 +42,9 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          MAILCAL_DISPLAY_NAME: ${{ vars.MAILCAL_DISPLAY_NAME }}
+          MAILCAL_IGNORE_CALENDARS: ${{ vars.MAILCAL_IGNORE_CALENDARS }}
+          MAILCAL_AUTO_ARCHIVE_KEYWORDS: ${{ vars.MAILCAL_AUTO_ARCHIVE_KEYWORDS }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python agents/mailcal/main.py --cloud --dry-run

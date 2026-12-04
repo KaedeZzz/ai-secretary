@@ -187,7 +187,10 @@ class GoogleCloudClient:
             raise RuntimeError(
                 "Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN."
             )
-        self._http = httpx.Client(timeout=25.0)
+        self._http = httpx.Client(
+            timeout=25.0,
+            transport=httpx.HTTPTransport(retries=3),
+        )
         self._access_token = self._refresh_access_token()
 
     def close(self) -> None:

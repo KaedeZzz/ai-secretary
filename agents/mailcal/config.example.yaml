@@ -1,7 +1,7 @@
 agent:
   name: mailcal
   display_name: "{{MAILCAL_NAME}}"
-  schedule_description: "每天 12:00 (Asia/Shanghai)"
+  schedule_description: "每天 08:30（晨间简报）与 21:00（晚间次日预告）(Asia/Shanghai)"
   retention_days: 90
 
 notify:
@@ -31,6 +31,7 @@ triage_rules:
     - "[{{FINANCE_NAME}}"
     - "[{{SECRETARY_NAME}}"
     - "[{{MAILCAL_NAME}}"
+    - "[{{RESEARCH_NAME}}"
   auto_cleanup_allowed: true
   auto_cleanup_scope: "仅限明确营销广告、促销群发邮件及已过期一次性验证码（OTP），统一仅做归档+标已读，绝不删除"
   auto_archive_keywords: []

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -39,12 +40,35 @@ def _configure_stdio() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+def _render_placeholders(text: str) -> str:
+    """Replace template placeholders when running from *.example.* in public cloud repos."""
+    replacements = {
+        "{{MAILCAL_NAME}}": (os.getenv("MAILCAL_DISPLAY_NAME") or "Bernard BOT").strip(),
+        "{{INTEL_NAME}}": (os.getenv("INTEL_DISPLAY_NAME") or "Hermes BOT").strip(),
+        "{{FINANCE_NAME}}": (os.getenv("FINANCE_DISPLAY_NAME") or "Keynes BOT").strip(),
+        "{{SECRETARY_NAME}}": (os.getenv("SECRETARY_DISPLAY_NAME") or "Humphrey BOT").strip(),
+        "{{RESEARCH_NAME}}": (os.getenv("RESEARCH_DISPLAY_NAME") or "Mendel BOT").strip(),
+    }
+    rendered = text
+    for placeholder, value in replacements.items():
+        rendered = rendered.replace(placeholder, value)
+    return rendered
+
+
+def _parse_csv_env(var_name: str) -> list[str]:
+    raw = (os.getenv(var_name) or "").strip()
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
 def load_config() -> dict[str, Any]:
     """Load mail & calendar agent configuration (falling back to config.example.yaml)."""
     cfg_path = AGENT_DIR / "config.yaml"
     if not cfg_path.exists():
         cfg_path = AGENT_DIR / "config.example.yaml"
-    return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    raw_text = _render_placeholders(cfg_path.read_text(encoding="utf-8"))
+    return yaml.safe_load(raw_text)
 
 
 def _resolve_repo_path(rel_or_abs: str) -> Path:
@@ -74,7 +98,11 @@ def _load_prompt_and_memory(config: dict[str, Any]) -> tuple[str, str]:
     prompt_file = AGENT_DIR / "prompt.md"
     if not prompt_file.exists():
         prompt_file = AGENT_DIR / "prompt.example.md"
-    prompt_text = prompt_file.read_text(encoding="utf-8").strip() if prompt_file.exists() else ""
+    prompt_text = (
+        _render_placeholders(prompt_file.read_text(encoding="utf-8").strip())
+        if prompt_file.exists()
+        else ""
+    )
 
     paths_cfg = config.get("paths", {})
     memory_path = _resolve_repo_path(str(paths_cfg.get("memory_file", "data/memory/preferences.md")))
@@ -195,16 +223,21 @@ def handle_cloud_run(config: dict[str, Any], dry_run: bool) -> int:
     display_name = str(config.get("agent", {}).get("display_name", "Mail & Calendar Agent"))
 
     lookahead_days = int(cal_cfg.get("lookahead_days", 3))
-    ignore_calendars = list(cal_cfg.get("ignore_calendars", []))
+    ignore_calendars = list(cal_cfg.get("ignore_calendars", [])) + _parse_csv_env(
+        "MAILCAL_IGNORE_CALENDARS"
+    )
     default_cal_id = str(cal_cfg.get("default_write_calendar", "primary"))
     auto_write_events = bool(cal_cfg.get("auto_write_personal_events", True))
 
     protected_prefixes = list(triage_cfg.get("protected_subject_prefixes", []))
     auto_cleanup_allowed = bool(triage_cfg.get("auto_cleanup_allowed", True))
-    auto_archive_keywords = list(triage_cfg.get("auto_archive_keywords", []))
+    auto_archive_keywords = list(triage_cfg.get("auto_archive_keywords", [])) + _parse_csv_env(
+        "MAILCAL_AUTO_ARCHIVE_KEYWORDS"
+    )
     draft_only = bool(triage_cfg.get("draft_only_for_replies", True))
 
     now_cn = datetime.now(timezone.utc).astimezone(CN_TZ)
+    slot_label = "晨间简报（聚焦今日日程与隔夜重要邮件）" if now_cn.hour < 15 else "晚间次日预告（聚焦明日关键日程、行前准备与日间重要邮件）"
     day_start = now_cn.replace(hour=0, minute=0, second=0, microsecond=0)
     window_end = day_start + timedelta(days=lookahead_days + 1)
 
@@ -372,6 +405,7 @@ def handle_cloud_run(config: dict[str, Any], dry_run: bool) -> int:
 
     briefing_context = {
         "now_cn": now_cn.strftime("%Y-%m-%d %H:%M (Asia/Shanghai)"),
+        "briefing_slot": slot_label,
         "dry_run": dry_run,
         "calendar_events": events,
         "calendar_conflicts": conflicts,
