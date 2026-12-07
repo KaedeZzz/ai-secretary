@@ -6,6 +6,7 @@ import argparse
 import calendar
 import html
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -460,12 +461,18 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _render_placeholders(text: str) -> str:
+    """Replace template placeholders when running from *.example.* in public cloud repos."""
+    display_name = (os.getenv("INTEL_DISPLAY_NAME") or "Hermes BOT").strip()
+    return text.replace("{{INTEL_NAME}}", display_name)
+
+
 def load_config() -> dict[str, Any]:
     """Load intel agent configuration (falling back to config.example.yaml)."""
     cfg_path = AGENT_DIR / "config.yaml"
     if not cfg_path.exists():
         cfg_path = AGENT_DIR / "config.example.yaml"
-    return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    return yaml.safe_load(_render_placeholders(cfg_path.read_text(encoding="utf-8")))
 
 
 def collect_intel(verbose: bool = True) -> dict[str, Any]:
@@ -586,7 +593,7 @@ def main() -> int:
     prompt_file = AGENT_DIR / "prompt.md"
     if not prompt_file.exists():
         prompt_file = AGENT_DIR / "prompt.example.md"
-    system_prompt = prompt_file.read_text(encoding="utf-8").strip()
+    system_prompt = _render_placeholders(prompt_file.read_text(encoding="utf-8")).strip()
     memory_file = REPO_ROOT / str(config.get("memory_file", "data/memory/preferences.md"))
     if memory_file.exists():
         memory_text = memory_file.read_text(encoding="utf-8").strip()

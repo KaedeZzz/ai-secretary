@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -720,11 +721,17 @@ def collect_schedule(config: dict[str, Any], verbose: bool = True) -> dict[str, 
     return {"payload": payload, "raw_path": raw_path, "now_cn": now_cn}
 
 
+def _render_placeholders(text: str) -> str:
+    """Replace template placeholders when running from *.example.* in public cloud repos."""
+    display_name = (os.getenv("INTEL_DISPLAY_NAME") or "Hermes BOT").strip()
+    return text.replace("{{INTEL_NAME}}", display_name)
+
+
 def _load_sports_config() -> dict[str, Any]:
     cfg_path = AGENT_DIR / "sports_config.yaml"
     if not cfg_path.exists():
         cfg_path = AGENT_DIR / "sports_config.example.yaml"
-    return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    return yaml.safe_load(_render_placeholders(cfg_path.read_text(encoding="utf-8")))
 
 
 def run_sports(
@@ -764,7 +771,7 @@ def run_sports(
     prompt_file = AGENT_DIR / "sports_prompt.md"
     if not prompt_file.exists():
         prompt_file = AGENT_DIR / "sports_prompt.example.md"
-    system_prompt = prompt_file.read_text(encoding="utf-8").strip()
+    system_prompt = _render_placeholders(prompt_file.read_text(encoding="utf-8")).strip()
     user_prompt = format_schedule_for_llm(payload)
     briefing = generate_text(prompt=user_prompt, system_instruction=system_prompt)
     if not briefing:

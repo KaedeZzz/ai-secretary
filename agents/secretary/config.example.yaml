@@ -1,16 +1,32 @@
 agent:
   name: secretary
   display_name: "{{SECRETARY_NAME}}"
+  retention_days: 30
+
+notify:
+  channel: gmail
+  subject_prefix: "[{{SECRETARY_NAME}} 团队健康巡检]"
 
 memory_file: "data/memory/preferences.md"
 feedback_file: "data/memory/feedback_log.md"
+briefing_output_file: "data/raw/secretary/latest_briefing.md"
+
+github_actions:
+  enabled: true
+  repo: ""
+  alert_on_failure: true
+  alert_only_when_unhealthy: true
+  stale_hours_default: 36
 
 team_members:
   - name: intel
     display_name: "{{INTEL_NAME}}"
     department: "情报部"
     reports_directly: true
-    schedule: "每天 12:00、20:00 (Asia/Shanghai)"
+    schedule: "每天 12:00、20:00（新闻）/ 18:00（体育电竞观赛）(Asia/Shanghai)"
+    workflow: "intel.yml"
+    cloud_scheduled: true
+    stale_hours: 36
     config_path: "agents/intel/config.yaml"
     prompt_path: "agents/intel/prompt.md"
     state_path: "data/state/intel.json"
@@ -22,7 +38,9 @@ team_members:
     display_name: "{{FINANCE_NAME}}"
     department: "财务部"
     reports_directly: true
-    schedule: "每月 15 日、28 日 20:00 (Asia/Shanghai)"
+    schedule: "每月 15 日、28 日 20:00 (Asia/Shanghai，本地运行)"
+    workflow: "finance.yml"
+    cloud_scheduled: false
     config_path: "agents/finance/config.yaml"
     prompt_path: "agents/finance/prompt.md"
     state_path: "data/state/finance.json"
@@ -34,10 +52,28 @@ team_members:
     display_name: "{{MAILCAL_NAME}}"
     department: "日程与邮箱部"
     reports_directly: true
-    schedule: "每天 12:00 (Asia/Shanghai)"
+    schedule: "每天 08:30、21:00 (Asia/Shanghai)"
+    workflow: "mailcal.yml"
+    cloud_scheduled: true
+    stale_hours: 36
     config_path: "agents/mailcal/config.yaml"
     prompt_path: "agents/mailcal/prompt.md"
     state_path: "data/state/mailcal.json"
     raw_dir: "data/raw/mailcal"
     briefing_path: "data/raw/mailcal/latest_briefing.md"
+    enabled: true
+
+  - name: research
+    display_name: "{{RESEARCH_NAME}}"
+    department: "科研日志部"
+    reports_directly: true
+    schedule: "每天 22:00 (Asia/Shanghai)"
+    workflow: "research.yml"
+    cloud_scheduled: true
+    stale_hours: 36
+    config_path: "agents/research/config.yaml"
+    prompt_path: "agents/research/prompt.md"
+    state_path: "data/state/research.json"
+    raw_dir: "data/raw/research"
+    briefing_path: "data/raw/research/latest_briefing.md"
     enabled: true
