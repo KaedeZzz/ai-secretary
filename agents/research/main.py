@@ -32,6 +32,19 @@ CN_TZ = timezone(timedelta(hours=8))
 USER_AGENT = "Mendel-BOT-ResearchLog/1.0 (+https://github.com)"
 
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".idea", ".vscode", "dist", "build"}
+_BOT_AUTHOR_MARKERS = ("[bot]", "github-actions", "dependabot", "renovate")
+_BOT_SUBJECT_MARKERS = ("[skip ci]", "[ci skip]", "update deduplication state", "update triage state", "update research log state", "update health alert state")
+
+
+def _is_bot_commit(author: str, subject: str) -> bool:
+    """Return True if a commit is an automated bot / CI state-sync commit."""
+    author_l = (author or "").strip().lower()
+    subject_l = (subject or "").strip().lower()
+    if any(marker in author_l for marker in _BOT_AUTHOR_MARKERS):
+        return True
+    if any(marker in subject_l for marker in _BOT_SUBJECT_MARKERS):
+        return True
+    return False
 _GITHUB_REMOTE_RE = re.compile(
     r"(?:github\.com[:/])([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$",
     re.IGNORECASE,
@@ -164,6 +177,7 @@ def inspect_local_repo(
     repo_path: Path,
     since_utc: datetime,
     cfg: dict[str, Any],
+    ignore_bot_commits: bool = True,
 ) -> dict[str, Any]:
     """Collect recent commits and uncommitted working-tree changes for one local Git repo."""
     max_commits = int(cfg.get("max_commits_per_repo", 15))
@@ -203,6 +217,9 @@ def inspect_local_repo(
             author = parts[2].strip()
             subject = parts[3].strip()
             body = parts[4].strip() if len(parts) > 4 else ""
+
+            if ignore_bot_commits and _is_bot_commit(author, subject):
+                continue
 
             ok_stat, stat_text = _run_git(repo_path, ["show", "--stat", "--format=", sha])
             stat_summary = stat_text[:max_diff_chars].rstrip() if ok_stat else ""
@@ -253,6 +270,7 @@ def inspect_local_repo(
 def inspect_github(
     cfg: dict[str, Any],
     since_utc: datetime,
+    ignore_bot_commits: bool = True,
 ) -> tuple[list[dict[str, Any]], str]:
     """Fetch recent commits and updated issues/PRs from GitHub REST API."""
     if not cfg.get("enabled", True):
@@ -350,6 +368,8 @@ def inspect_github(
                         message = str(c_info.get("message") or "").strip()
                         subject, _, body = message.partition("\n")
                         author = str((c_info.get("author") or {}).get("name") or "unknown")
+                        if ignore_bot_commits and _is_bot_commit(author, subject):
+                            continue
                         committed_at = str((c_info.get("author") or {}).get("date") or "")
                         dt_utc = _parse_iso_utc(committed_at)
                         time_cn = dt_utc.astimezone(CN_TZ).strftime("%Y-%m-%d %H:%M") if dt_utc else committed_at
@@ -573,11 +593,21 @@ def collect_activity(
     now_cn = now_utc.astimezone(CN_TZ)
     since_utc = now_utc - timedelta(hours=lookback_hours)
 
+    agent_cfg = config.get("agent", {})
+    ignore_bot_commits = bool(agent_cfg.get("ignore_bot_commits", True))
+
     local_cfg = config.get("local_git", {})
     local_paths = discover_local_repos(local_cfg)
-    local_records = [inspect_local_repo(p, since_utc=since_utc, cfg=local_cfg) for p in local_paths]
+    local_records = [
+        inspect_local_repo(p, since_utc=since_utc, cfg=local_cfg, ignore_bot_commits=ignore_bot_commits)
+        for p in local_paths
+    ]
 
-    github_records, gh_status = inspect_github(config.get("github", {}), since_utc=since_utc)
+    github_records, gh_status = inspect_github(
+        config.get("github", {}),
+        since_utc=since_utc,
+        ignore_bot_commits=ignore_bot_commits,
+    )
     active_repos = merge_repo_activities(local_records, github_records)
 
     total_commits = sum(len(r["commits"]) for r in active_repos)
@@ -675,6 +705,17 @@ def main() -> int:
         print(f"BRIEFING_FILE={briefing_path}")
         print(f"MEMORY_FILE={memory_path}")
         print(f"PROMPT_FILE={prompt_path}")
+        return 0
+
+    skip_email_when_idle = bool(agent_cfg.get("skip_email_when_idle", True))
+    has_activity = bool(payload["active_repos"])
+
+    if skip_email_when_idle and not has_activity:
+        prefix = "[DRY-RUN] " if args.dry_run else "[INFO] "
+        print(
+            f"{prefix}No substantive commits, uncommitted changes, or PR/Issue updates in last "
+            f"{lookback_hours}h. Skipping LLM and email."
+        )
         return 0
 
     if args.dry_run and not has_api_key():

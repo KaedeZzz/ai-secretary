@@ -4,6 +4,8 @@ agent:
   schedule_description: "每天 22:00 (Asia/Shanghai)"
   lookback_hours: 24
   retention_days: 90
+  skip_email_when_idle: true
+  ignore_bot_commits: true
 
 notify:
   channel: gmail
