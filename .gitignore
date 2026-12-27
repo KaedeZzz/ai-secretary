@@ -1,28 +1,21 @@
-# Secrets & local environment
+# Dependencies & Build Outputs
+node_modules/
+out/
+release/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local Secrets & User Database
 .env
-!.env.example
+.env.local
+data/
+*.db
+*.db-wal
+*.db-shm
 
-# Python caches & virtual environments
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
-# Personal agent rules, memory & feedback history (use *.example.* templates in Git)
-AGENTS.md
-data/memory/*.md
-!data/memory/*.example.md
-
-# Personal per-agent configs & prompts (use *.example.* templates in Git)
-agents/*/*config.yaml
-agents/*/*prompt.md
-!agents/*/*.example.yaml
-!agents/*/*.example.md
-
-# Raw fetched data, briefings, bank statements & runtime state
-data/raw/*
-!data/raw/.gitkeep
-data/logs/*
-!data/logs/.gitkeep
-data/state/*.json
-!data/state/.gitkeep
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

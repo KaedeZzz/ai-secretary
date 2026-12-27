@@ -1,0 +1,38 @@
+appId: com.kaedezzz.nora
+productName: Nora
+copyright: Copyright © 2026 KaedeZzz
+directories:
+  buildResources: build
+  output: release
+files:
+  - "out/**"
+  - "build/**"
+  - "package.json"
+asarUnpack:
+  - "node_modules/sql.js/dist/*"
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  artifactName: "${productName}-${version}-mac-${arch}.${ext}"
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName}-${version}-win-${arch}-setup.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+linux:
+  icon: build/icon.png
+  target:
+    - AppImage
+  category: Utility
